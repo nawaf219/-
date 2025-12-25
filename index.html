@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CalorieSnap AI</title>
+<link rel="manifest" href="manifest.json">
+<style>
+body {
+  font-family: Arial;
+  text-align: center;
+  background: #f4f4f4;
+  padding: 20px;
+}
+button {
+  padding: 12px 20px;
+  font-size: 16px;
+  margin-top: 10px;
+}
+img {
+  max-width: 100%;
+  margin-top: 15px;
+  border-radius: 10px;
+}
+#result {
+  background: white;
+  padding: 15px;
+  margin-top: 20px;
+  border-radius: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<h2>🍽️ CalorieSnap AI</h2>
+
+<input type="file" accept="image/*" capture="environment" id="imageInput">
+<br>
+<button onclick="analyze()">تحليل الطعام</button>
+
+<img id="preview">
+<div id="result"></div>
+
+<script>
+async function analyze() {
+  const file = document.getElementById("imageInput").files[0];
+  if (!file) return alert("صوّر الطعام أولاً");
+
+  const reader = new FileReader();
+  reader.onload = async () => {
+    document.getElementById("preview").src = reader.result;
+    document.getElementById("result").innerText = "⏳ جاري التحليل...";
+
+    const base64 = reader.result.split(",")[1];
+
+    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer YOUR_API_KEY"
+      },
+      body: JSON.stringify({
+        model: "gpt-4.1-mini",
+        messages: [{
+          role: "user",
+          content: [
+            { type: "text", text: "حلل الطعام في الصورة واحسب السعرات والبروتين والكربوهيدرات بشكل منظم" },
+            { type: "image_url", image_url: { url: `data:image/jpeg;base64,${base64}` } }
+          ]
+        }]
+      })
+    });
+
+    const data = await response.json();
+    document.getElementById("result").innerText =
+      data.choices[0].message.content;
+  };
+  reader.readAsDataURL(file);
+}
+</script>
+
+</body>
+</html>
